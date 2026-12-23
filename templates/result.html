@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Upload Result | Image Moderation{% endblock %}
+{% block content %}
+<div class="page-intro"><div class="eyebrow">UPLOAD COMPLETE</div><h1>Image received.</h1><p>Your file was saved to the local project folder.</p></div>
+<section class="panel result-panel">
+  <div class="status-line"><span class="status-dot"></span><span>AI Moderation: {{ result.status }}</span>></div>
+  <h2>{{ result.filename }}</h2>
+  <p class="muted">Uploaded {{ result.uploaded_at }}</p>
+  <div class="result-message">{{ result.summary }}</div>
+ <h3>AI Analysis Results</h3>
+  <div class="table-wrap"><table><thead><tr><th>Item</th><th>Confidence</th></tr></thead><tbody>
+    {% for label in result.labels %}<tr><td>{{ label.name }}</td><td>{{ label.confidence }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="small-note">Image analysed using a locally hosted AI classification model.</p>
+  <div class="actions"><a class="button" href="{{ url_for('index') }}">Upload another</a><a class="text-link" href="{{ url_for('history') }}">View history →</a></div>
+</section>
+{% endblock %}

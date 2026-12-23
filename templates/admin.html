@@ -1,0 +1,48 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | Image Moderation{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div class="eyebrow">ADMIN PANEL</div>
+    <h1>Dashboard overview.</h1>
+    <p>Monitor image moderation activity and results.</p>
+</div>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Moderation Statistics</h2>
+            <p>Overview of all analyzed images.</p>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <div class="eyebrow">TOTAL IMAGES</div>
+            <h2>{{ total }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="eyebrow">SAFE IMAGES</div>
+            <h2>{{ safe }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="eyebrow">UNSAFE IMAGES</div>
+            <h2>{{ unsafe }}</h2>
+        </div>
+
+    </div>
+
+    <a class="button" href="{{ url_for('history') }}">
+        View Upload History
+    </a>
+
+</section>
+
+{% endblock %}
+```

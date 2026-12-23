@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Upload History | Image Moderation{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div class="eyebrow">YOUR LOCAL SESSION</div>
+    <h1>Upload history.</h1>
+    <p>Records created since the Flask server was started.</p>
+</div>
+
+<section class="panel">
+
+    {% if records %}
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td>{{ record.filename }}</td>
+                    <td>{{ record.uploaded_at }}</td>
+                    <td>
+                        <span class="pill">{{ record.status }}</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <div class="empty-icon">▧</div>
+        <h2>No uploads yet</h2>
+        <p>Images you upload will appear here during this server session.</p>
+
+        <a class="button" href="{{ url_for('index') }}">
+            Upload an image
+        </a>
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
