@@ -57,13 +57,13 @@ The application allows users to upload images, analyze their content, view moder
 7. Results are stored in DynamoDB.
 8. If unsafe content is detected, SNS sends an email notification.
 9. The Flask application retrieves and displays AWS moderation results.
-10. Users can view upload history and administrators can monitor statistics.
+10. Users can view upload history, and administrators can monitor statistics.
 
 ## Requirements
 
 - Windows 10/11
 - Python 3.12
-- VS Code
+- Visual Studio Code
 - AWS account
 - Configured AWS credentials
 
@@ -72,7 +72,7 @@ The application allows users to upload images, analyze their content, view moder
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/lekhasreeprabhagiri-ls19/-Cloud-Based-Automated-Image-Moderation-Pipeline-Using-AWS-Rekognition.git Image_Moderation_Project
 ```
 
 ### 2. Open the project folder
@@ -87,7 +87,7 @@ cd Image_Moderation_Project
 py -3.12 -m venv .venv
 ```
 
-### 4. Activate the environment
+### 4. Activate the virtual environment
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -105,7 +105,7 @@ Configure AWS credentials securely using the AWS CLI or another supported Boto3 
 
 Never hardcode or upload AWS access keys to GitHub.
 
-Ensure the configured identity has the required permissions for S3 and DynamoDB.
+Ensure the configured AWS identity has the required permissions for S3, Rekognition, and DynamoDB operations.
 
 ### 7. Start the application
 
@@ -125,13 +125,13 @@ The project uses the following AWS resources:
 
 | Service | Resource |
 |---|---|
-| S3 | image-moderation-lekha-2026 |
-| Lambda | ImageModerationFunction |
-| DynamoDB | ImageModerationResults |
-| SNS | ImageModerationAlerts |
-| Region | ap-southeast-2 |
+| Amazon S3 | image-moderation-lekha-2026 |
+| AWS Lambda | ImageModerationFunction |
+| Amazon DynamoDB | ImageModerationResults |
+| Amazon SNS | ImageModerationAlerts |
+| AWS Region | ap-southeast-2 |
 
-AWS resources must be configured separately before running the cloud-integrated application.
+AWS resources and event triggers must be configured separately before running the cloud-integrated application.
 
 ## Project Structure
 
@@ -169,9 +169,9 @@ The following functionalities have been tested:
 - Image upload.
 - Local NSFW detection.
 - Local violence detection.
-- S3 image upload.
-- Lambda automatic invocation.
-- Amazon Rekognition analysis.
+- Amazon S3 image upload.
+- Automatic AWS Lambda invocation.
+- Amazon Rekognition image analysis.
 - DynamoDB result storage and retrieval.
 - SNS email notifications.
 - Upload history.
