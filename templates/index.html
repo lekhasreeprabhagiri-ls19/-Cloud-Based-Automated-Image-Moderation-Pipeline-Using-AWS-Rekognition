@@ -1,29 +1,98 @@
 {% extends "base.html" %}
+
 {% block title %}Upload Image | Image Moderation{% endblock %}
+
 {% block content %}
+
 <section class="hero">
-  <div class="eyebrow">LOCAL DEVELOPMENT VERSION</div>
-  <h1>Image moderation, <span>made simple.</span></h1>
-  <p>Upload an image to test the local application workflow. AWS Rekognition is not connected in this version.</p>
+
+    <div class="eyebrow">AWS-POWERED IMAGE MODERATION</div>
+
+    <h1>Image moderation, <span>made simple.</span></h1>
+
+    <p>
+        Upload an image to analyze potentially unsafe content using
+        local AI models and Amazon Rekognition.
+    </p>
+
 </section>
+
 <section class="panel upload-panel">
-  <div class="panel-heading"><div><h2>Upload an image</h2><p>Supported formats: PNG, JPG, JPEG, WEBP and GIF · Max 10 MB</p></div><span class="step">01 / UPLOAD</span></div>
-  <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" id="uploadForm">
-    <label class="dropzone" for="imageInput" id="dropzone">
-      <span class="upload-icon">↑</span>
-      <strong>Choose an image to upload</strong>
-      <span>Click here to browse your device</span>
-      <span class="file-name" id="fileName">No file selected</span>
-    </label>
-    <input type="file" id="imageInput" name="image" accept=".png,.jpg,.jpeg,.webp,.gif" required hidden>
-    <div class="preview-wrap" id="previewWrap" hidden><img id="preview" alt="Selected image preview"></div>
-    <button class="button" type="submit">Upload image <span>→</span></button>
-  </form>
-  <div class="notice"><strong>Demo notice</strong><p>This starter version only tests file upload and page navigation. It does not decide whether an image is safe or unsafe.</p></div>
+
+    <div class="panel-heading">
+        <div>
+            <h2>Upload an image</h2>
+            <p>Supported formats: PNG, JPG, JPEG, WEBP and GIF · Max 10 MB</p>
+        </div>
+
+        <span class="step">01 / UPLOAD</span>
+    </div>
+
+    <form action="{{ url_for('upload') }}" method="post"
+          enctype="multipart/form-data" id="uploadForm">
+
+        <label class="dropzone" for="imageInput" id="dropzone">
+
+            <span class="upload-icon">↑</span>
+
+            <strong>Choose an image to upload</strong>
+
+            <span>Click here to browse your device</span>
+
+            <span class="file-name" id="fileName">
+                No file selected
+            </span>
+
+        </label>
+
+        <input type="file"
+               id="imageInput"
+               name="image"
+               accept=".png,.jpg,.jpeg,.webp,.gif"
+               required
+               hidden>
+
+        <div class="preview-wrap" id="previewWrap" hidden>
+            <img id="preview" alt="Selected image preview">
+        </div>
+
+        <button class="button" type="submit">
+            Upload and Analyze <span>→</span>
+        </button>
+
+    </form>
+
+    <div class="notice">
+        <strong>How it works</strong>
+        <p>
+            Your image is uploaded to Amazon S3. AWS Lambda triggers
+            Amazon Rekognition to detect potentially unsafe content.
+            Results are stored in DynamoDB.
+        </p>
+    </div>
+
 </section>
+
 <section class="feature-grid">
-  <article><span>01</span><h3>Upload</h3><p>Select an image from your device.</p></article>
-  <article><span>02</span><h3>Process</h3><p>Prepare the workflow for AWS integration.</p></article>
-  <article><span>03</span><h3>Review</h3><p>View the upload record and demo status.</p></article>
+
+    <article>
+        <span>01</span>
+        <h3>Upload</h3>
+        <p>Select an image from your device.</p>
+    </article>
+
+    <article>
+        <span>02</span>
+        <h3>Analyze</h3>
+        <p>AI models and Amazon Rekognition analyze the image.</p>
+    </article>
+
+    <article>
+        <span>03</span>
+        <h3>Review</h3>
+        <p>View moderation results and cloud history.</p>
+    </article>
+
 </section>
+
 {% endblock %}

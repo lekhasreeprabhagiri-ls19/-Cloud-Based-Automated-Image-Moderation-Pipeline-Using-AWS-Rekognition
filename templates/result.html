@@ -1,17 +1,94 @@
 {% extends "base.html" %}
+
 {% block title %}Upload Result | Image Moderation{% endblock %}
+
 {% block content %}
-<div class="page-intro"><div class="eyebrow">UPLOAD COMPLETE</div><h1>Image received.</h1><p>Your file was saved to the local project folder.</p></div>
+
+<div class="page-intro">
+    <div class="eyebrow">UPLOAD COMPLETE</div>
+    <h1>Image received.</h1>
+    <p>Your image was uploaded to Amazon S3 for cloud moderation.</p>
+</div>
+
 <section class="panel result-panel">
-  <div class="status-line"><span class="status-dot"></span><span>AI Moderation: {{ result.status }}</span>></div>
-  <h2>{{ result.filename }}</h2>
-  <p class="muted">Uploaded {{ result.uploaded_at }}</p>
-  <div class="result-message">{{ result.summary }}</div>
- <h3>AI Analysis Results</h3>
-  <div class="table-wrap"><table><thead><tr><th>Item</th><th>Confidence</th></tr></thead><tbody>
-    {% for label in result.labels %}<tr><td>{{ label.name }}</td><td>{{ label.confidence }}</td></tr>{% endfor %}
-  </tbody></table></div>
-  <p class="small-note">Image analysed using a locally hosted AI classification model.</p>
-  <div class="actions"><a class="button" href="{{ url_for('index') }}">Upload another</a><a class="text-link" href="{{ url_for('history') }}">View history →</a></div>
+
+    <div class="status-line">
+        <span class="status-dot"></span>
+        <span>Local AI Moderation: {{ result.status }}</span>
+    </div>
+
+    <h2>{{ result.filename }}</h2>
+    <p class="muted">Uploaded {{ result.uploaded_at }}</p>
+
+    <div class="result-message">
+        {{ result.summary }}
+    </div>
+
+    <h3>Local AI Analysis</h3>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Detection</th>
+                    <th>Confidence</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for label in result.labels %}
+                <tr>
+                    <td>{{ label.name }}</td>
+                    <td>{{ label.confidence }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <hr>
+
+    <h3>Amazon Rekognition Results</h3>
+
+    {% if aws_result %}
+
+        <p><strong>AWS Status:</strong> {{ aws_result.status }}</p>
+
+        {% if aws_result.labels %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Moderation Label</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for label in aws_result.labels %}
+                    <tr>
+                        <td>{{ label.Name }}</td>
+                        <td>{{ "%.2f"|format(label.Confidence) }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p>No moderation labels detected by Amazon Rekognition.</p>
+        {% endif %}
+
+    {% else %}
+
+        <p>AWS moderation is processing or the result is not yet available.</p>
+
+    {% endif %}
+
+    <div class="actions">
+        <a class="button" href="{{ url_for('index') }}">Upload another</a>
+        <a class="text-link" href="{{ url_for('history') }}">View history →</a>
+    </div>
+
 </section>
+
 {% endblock %}

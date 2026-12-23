@@ -1,5 +1,26 @@
+# Python
 __pycache__/
+*.py[cod]
 .venv/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+
+# Local database
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+
+# Uploaded images
 instance/uploads/*
 !instance/uploads/.gitkeep
-*.pyc
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

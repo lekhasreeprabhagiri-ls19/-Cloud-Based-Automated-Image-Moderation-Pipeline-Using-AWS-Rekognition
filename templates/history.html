@@ -5,9 +5,9 @@
 {% block content %}
 
 <div class="page-intro">
-    <div class="eyebrow">YOUR LOCAL SESSION</div>
+    <div class="eyebrow">AWS CLOUD HISTORY</div>
     <h1>Upload history.</h1>
-    <p>Records created since the Flask server was started.</p>
+    <p>View all images analyzed through Amazon Rekognition.</p>
 </div>
 
 <section class="panel">
@@ -41,9 +41,8 @@
     {% else %}
 
     <div class="empty-state">
-        <div class="empty-icon">▧</div>
         <h2>No uploads yet</h2>
-        <p>Images you upload will appear here during this server session.</p>
+        <p>Uploaded images will appear here after AWS moderation.</p>
 
         <a class="button" href="{{ url_for('index') }}">
             Upload an image

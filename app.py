@@ -1,5 +1,10 @@
-import sqlite3
+import time
+import boto3
+import json
+
+from botocore.exceptions import BotoCoreError, ClientError
 from moderation import moderate_image
+from s3_storage import upload_to_s3
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -7,53 +12,67 @@ from uuid import uuid4
 from flask import Flask, flash, redirect, render_template, request, url_for
 from werkzeug.utils import secure_filename
 
+
+# Project configuration
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "instance" / "uploads"
-DATABASE = BASE_DIR / "instance" / "moderation.db"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
+AWS_REGION = "ap-southeast-2"
+DYNAMODB_TABLE = "ImageModerationResults"
+
+
+# Flask application
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "change-this-local-development-key"
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE
 
 
-# Database connection
-def get_db_connection():
-    connection = sqlite3.connect(DATABASE)
-    connection.row_factory = sqlite3.Row
-    return connection
+# DynamoDB connection
+dynamodb = boto3.resource(
+    "dynamodb",
+    region_name=AWS_REGION
+)
+
+table = dynamodb.Table(DYNAMODB_TABLE)
 
 
-# Create database table
-def init_db():
-    connection = get_db_connection()
+# Retrieve AWS Rekognition results
+def get_aws_moderation_result(image_key):
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS moderation_history (
-            id TEXT PRIMARY KEY,
-            filename TEXT NOT NULL,
-            stored_name TEXT NOT NULL,
-            uploaded_at TEXT NOT NULL,
-            status TEXT NOT NULL,
-            summary TEXT NOT NULL,
-            label TEXT NOT NULL,
-            confidence TEXT NOT NULL
+    for attempt in range(15):
+
+        response = table.get_item(
+            Key={"image_id": image_key},
+            ConsistentRead=True
         )
-    """)
 
-    connection.commit()
-    connection.close()
+        item = response.get("Item")
 
+        if item:
 
-init_db()
+            labels = item.get("moderation_labels", "[]")
+
+            if isinstance(labels, str):
+                labels = json.loads(labels)
+
+            return {
+                "status": item.get("status", "Unknown"),
+                "labels": labels
+            }
+
+        time.sleep(1)
+
+    return None
 
 
 # Check allowed file extensions
 def allowed_file(filename):
+
     return (
         "." in filename
         and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -63,6 +82,7 @@ def allowed_file(filename):
 # Home page
 @app.route("/")
 def index():
+
     return render_template("index.html")
 
 
@@ -81,7 +101,12 @@ def upload():
         return redirect(url_for("index"))
 
     if not allowed_file(image.filename):
-        flash("Unsupported file type. Use PNG, JPG, JPEG, WEBP or GIF.", "error")
+
+        flash(
+            "Unsupported file type. Use PNG, JPG, JPEG, WEBP or GIF.",
+            "error"
+        )
+
         return redirect(url_for("index"))
 
     original_name = secure_filename(image.filename)
@@ -90,21 +115,52 @@ def upload():
     stored_name = f"{uuid4().hex}.{extension}"
     save_path = UPLOAD_DIR / stored_name
 
-    image.save(save_path)
+    image_key = f"uploads/{stored_name}"
 
-    # Perform AI image moderation
-    analysis = moderate_image(save_path)
+    try:
 
-    record_id = uuid4().hex[:10]
+        # 1. Save image locally
+        image.save(save_path)
+        print("Image saved locally:", save_path)
+
+        # 2. Upload image to S3
+        upload_to_s3(save_path, stored_name)
+        print("S3 upload completed successfully.")
+
+        # 3. Perform local AI moderation
+        analysis = moderate_image(save_path)
+        print("Local AI moderation completed.")
+
+        # 4. Retrieve AWS Rekognition results from DynamoDB
+        print("Waiting for AWS Lambda moderation results...")
+
+        aws_result = get_aws_moderation_result(image_key)
+
+        if aws_result:
+            print("AWS Rekognition results retrieved.")
+        else:
+            print("AWS moderation result not available yet.")
+
+    except Exception as error:
+
+        print("PROCESSING ERROR:", repr(error))
+
+        flash(
+            f"Image processing failed: {error}",
+            "error"
+        )
+
+        return redirect(url_for("index"))
+
     uploaded_at = datetime.now().strftime("%d %b %Y, %I:%M %p")
 
     result = {
-        "id": record_id,
+        "id": uuid4().hex[:10],
         "filename": original_name,
         "stored_name": stored_name,
         "uploaded_at": uploaded_at,
         "status": analysis["status"],
-        "summary": "AI image moderation completed.",
+        "summary": "Local AI image moderation completed. AWS Rekognition analysis was also requested.",
         "labels": [
             {
                 "name": f"NSFW: {analysis['nsfw_label']}",
@@ -114,87 +170,116 @@ def upload():
                 "name": f"Violence: {analysis['violence_label']}",
                 "confidence": f"{analysis['violence_confidence']}%"
             }
-        ],
+        ]
     }
 
-    # Save results in SQLite database
-    connection = get_db_connection()
-
-    connection.execute("""
-        INSERT INTO moderation_history
-        (id, filename, stored_name, uploaded_at,
-         status, summary, label, confidence)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        record_id,
-        original_name,
-        stored_name,
-        uploaded_at,
-        analysis["status"],
-        result["summary"],
-        f"NSFW: {analysis['nsfw_label']}; Violence: {analysis['violence_label']}",
-        f"NSFW: {analysis['nsfw_confidence']}%; Violence: {analysis['violence_confidence']}%"
-    ))
-
-    connection.commit()
-    connection.close()
-
-    return render_template("result.html", result=result)
+    return render_template(
+        "result.html",
+        result=result,
+        aws_result=aws_result
+    )
 
 
-# Display upload history
+# Read all DynamoDB records
+def get_moderation_records():
+
+    records = []
+    scan_kwargs = {}
+
+    while True:
+
+        response = table.scan(**scan_kwargs)
+
+        for item in response.get("Items", []):
+
+            labels = item.get("moderation_labels", "[]")
+
+            if isinstance(labels, str):
+                labels = json.loads(labels)
+
+            records.append({
+                "id": item.get("image_id", ""),
+                "filename": Path(
+                    item.get("image_key", "")
+                ).name,
+                "stored_name": item.get("image_key", ""),
+                "uploaded_at": item.get("moderated_at", ""),
+                "status": item.get("status", "Unknown"),
+                "summary": "Amazon Rekognition moderation completed.",
+                "labels": [
+                    {
+                        "name": label.get("Name", "Unknown"),
+                        "confidence": f"{label.get('Confidence', 0):.2f}%"
+                    }
+                    for label in labels
+                ]
+            })
+
+        last_key = response.get("LastEvaluatedKey")
+
+        if not last_key:
+            break
+
+        scan_kwargs["ExclusiveStartKey"] = last_key
+
+    records.sort(
+        key=lambda record: record["uploaded_at"],
+        reverse=True
+    )
+
+    return records
+
+
+# Display upload history from DynamoDB
 @app.route("/history")
 def history():
 
-    connection = get_db_connection()
+    try:
 
-    rows = connection.execute("""
-        SELECT * FROM moderation_history
-        ORDER BY rowid DESC
-    """).fetchall()
+        records = get_moderation_records()
 
-    connection.close()
+    except (BotoCoreError, ClientError, ValueError) as error:
 
-    records = []
+        print("DYNAMODB ERROR:", repr(error))
 
-    for row in rows:
-        records.append({
-            "id": row["id"],
-            "filename": row["filename"],
-            "stored_name": row["stored_name"],
-            "uploaded_at": row["uploaded_at"],
-            "status": row["status"],
-            "summary": row["summary"],
-            "labels": [
-                {
-                    "name": row["label"],
-                    "confidence": row["confidence"]
-                }
-            ]
-        })
+        flash("Unable to retrieve moderation history.", "error")
+        records = []
 
-    return render_template("history.html", records=records)
+    return render_template(
+        "history.html",
+        records=records
+    )
 
 
-# Admin Dashboard
+# Admin Dashboard using DynamoDB
 @app.route("/admin")
 def admin():
 
-    connection = get_db_connection()
+    try:
 
-    total = connection.execute(
-        "SELECT COUNT(*) FROM moderation_history"
-    ).fetchone()[0]
+        records = get_moderation_records()
 
-    safe = connection.execute(
-        "SELECT COUNT(*) FROM moderation_history WHERE status = 'Safe'"
-    ).fetchone()[0]
+        total = len(records)
 
-    unsafe = connection.execute(
-        "SELECT COUNT(*) FROM moderation_history WHERE status = 'Unsafe'"
-    ).fetchone()[0]
+        safe = sum(
+            1 for record in records
+            if record["status"] == "Safe"
+        )
 
-    connection.close()
+        unsafe = sum(
+            1 for record in records
+            if record["status"] == "Unsafe"
+        )
+
+    except (BotoCoreError, ClientError, ValueError) as error:
+
+        print("DYNAMODB ERROR:", repr(error))
+
+        total = 0
+        safe = 0
+        unsafe = 0
+
+        flash("Unable to load admin statistics.", "error")
 
     return render_template(
         "admin.html",
@@ -207,10 +292,20 @@ def admin():
 # Handle oversized uploads
 @app.errorhandler(413)
 def file_too_large(_error):
-    flash("The file is too large. Maximum upload size is 10 MB.", "error")
+
+    flash(
+        "The file is too large. Maximum upload size is 10 MB.",
+        "error"
+    )
+
     return redirect(url_for("index"))
 
 
 # Run Flask application
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=True
+    )

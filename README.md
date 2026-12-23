@@ -1,82 +1,195 @@
 # Cloud-Based Automated Image Moderation Pipeline Using AWS Rekognition
 
-A starter version of the project that runs locally with Flask. It currently supports image uploads and a simple results/history interface.
+## Overview
 
-## Important: local demo limitation
+A cloud-based image moderation system that detects potentially unsafe content using local AI models and Amazon Rekognition.
 
-This starter app does **not** analyze image content yet. The result page clearly reports that it is in demo mode. AWS Rekognition, S3, Lambda, DynamoDB and API Gateway will be integrated in a later phase.
+The application allows users to upload images, analyze their content, view moderation results, and track image moderation history through a Flask web interface.
+
+## Features
+
+- Image upload with file validation.
+- Local AI-based NSFW detection.
+- Local AI-based violence detection.
+- Cloud image storage using Amazon S3.
+- Automated processing using AWS Lambda.
+- Unsafe content detection using Amazon Rekognition.
+- Moderation result storage using Amazon DynamoDB.
+- Email alerts for unsafe images using Amazon SNS.
+- Upload history.
+- Admin dashboard with moderation statistics.
+
+## Technologies Used
+
+### Frontend
+- HTML
+- CSS
+- JavaScript
+- Jinja2
+
+### Backend
+- Python
+- Flask
+- Boto3
+
+### Artificial Intelligence
+- Hugging Face Transformers
+- Falconsai/nsfw_image_detection
+- Tite2/violence-detection
+
+### AWS Services
+- Amazon S3
+- AWS Lambda
+- Amazon Rekognition
+- Amazon DynamoDB
+- Amazon SNS
+- Amazon CloudWatch
+- AWS IAM
+
+## Project Workflow
+
+1. User uploads an image through the Flask application.
+2. The image is stored locally and uploaded to Amazon S3.
+3. Local AI models analyze NSFW and violence content.
+4. S3 automatically triggers AWS Lambda.
+5. Lambda invokes Amazon Rekognition.
+6. Rekognition identifies potentially unsafe content.
+7. Results are stored in DynamoDB.
+8. If unsafe content is detected, SNS sends an email notification.
+9. The Flask application retrieves and displays AWS moderation results.
+10. Users can view upload history and administrators can monitor statistics.
 
 ## Requirements
 
 - Windows 10/11
-- Python 3.12 recommended
-- VS Code (optional)
+- Python 3.12
+- VS Code
+- AWS account
+- Configured AWS credentials
 
-Check Python:
-```powershell
-py -3.12 --version
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
 ```
 
-## Run on Windows
+### 2. Open the project folder
 
-1. Extract `Image_Moderation_Project.zip`.
-2. Open the extracted `Image_Moderation_Project` folder in VS Code.
-3. Open **Terminal → New Terminal**.
-4. Run these commands one by one:
+```bash
+cd Image_Moderation_Project
+```
 
-```powershell
+### 3. Create a virtual environment
+
+```bash
 py -3.12 -m venv .venv
 ```
+
+### 4. Activate the environment
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-If PowerShell blocks activation, run this command in that terminal, then activate again:
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-```
+### 5. Install dependencies
 
-5. Install dependencies:
-```powershell
+```bash
 python -m pip install -r requirements.txt
 ```
 
-6. Start the app:
-```powershell
+### 6. Configure AWS credentials
+
+Configure AWS credentials securely using the AWS CLI or another supported Boto3 credential provider.
+
+Never hardcode or upload AWS access keys to GitHub.
+
+Ensure the configured identity has the required permissions for S3 and DynamoDB.
+
+### 7. Start the application
+
+```bash
 python app.py
 ```
 
-7. Open this address in your browser:
-`http://127.0.0.1:5000`
+### 8. Open in browser
 
-Choose an image, upload it, and view the demo result. Use **History** to see uploads made during the current server session.
+```text
+http://127.0.0.1:5000
+```
 
-## Stop the server
+## AWS Configuration
 
-Go to the terminal and press `Ctrl + C`.
+The project uses the following AWS resources:
 
-## Project structure
+| Service | Resource |
+|---|---|
+| S3 | image-moderation-lekha-2026 |
+| Lambda | ImageModerationFunction |
+| DynamoDB | ImageModerationResults |
+| SNS | ImageModerationAlerts |
+| Region | ap-southeast-2 |
+
+AWS resources must be configured separately before running the cloud-integrated application.
+
+## Project Structure
 
 ```text
 Image_Moderation_Project/
+│
 ├── app.py
+├── moderation.py
+├── s3_storage.py
 ├── requirements.txt
 ├── README.md
+├── .gitignore
+│
 ├── templates/
 │   ├── base.html
 │   ├── index.html
 │   ├── result.html
-│   └── history.html
+│   ├── history.html
+│   └── admin.html
+│
 ├── static/
 │   ├── css/
 │   │   └── style.css
 │   └── js/
 │       └── script.js
+│
 └── instance/
-    └── uploads/   (created automatically; uploaded files are stored here)
+    └── uploads/
 ```
 
-## Next development phase
+## Testing
 
-After confirming this local starter app runs, we can implement real local image-analysis functionality if needed, then connect AWS S3, Lambda, Rekognition, DynamoDB and API Gateway. Do not treat the current demo status as a real safety/moderation decision.
+The following functionalities have been tested:
+
+- Image upload.
+- Local NSFW detection.
+- Local violence detection.
+- S3 image upload.
+- Lambda automatic invocation.
+- Amazon Rekognition analysis.
+- DynamoDB result storage and retrieval.
+- SNS email notifications.
+- Upload history.
+- Admin dashboard.
+- CloudWatch execution logs.
+
+## Future Enhancements
+
+- Improved moderation accuracy.
+- Additional content classification categories.
+- User authentication and authorization.
+- Advanced analytics and reporting.
+- Improved cloud monitoring.
+
+## Disclaimer
+
+Image moderation predictions are automated and may produce false positives or false negatives. Results should not be treated as definitive safety decisions.
+
+## Author
+
+Cloud-Based Automated Image Moderation Pipeline Using AWS Rekognition.
