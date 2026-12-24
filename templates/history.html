@@ -1,56 +1,176 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Upload History | Image Moderation</title>
 
-{% block title %}Upload History | Image Moderation{% endblock %}
+    <link rel="stylesheet" href="static/css/style.css">
 
-{% block content %}
+    <style>
+        .history-card {
+            background: white;
+            padding: 25px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+        }
 
-<div class="page-intro">
-    <div class="eyebrow">AWS CLOUD HISTORY</div>
-    <h1>Upload history.</h1>
-    <p>View all images analyzed through Amazon Rekognition.</p>
-</div>
+        .pill {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #dcfce7;
+            color: #15803d;
+        }
 
-<section class="panel">
+        .empty-state {
+            text-align: center;
+            padding: 40px 15px;
+        }
 
-    {% if records %}
+        #message {
+            color: var(--muted);
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
 
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Image</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
+<body>
 
-            <tbody>
-                {% for record in records %}
-                <tr>
-                    <td>{{ record.filename }}</td>
-                    <td>{{ record.uploaded_at }}</td>
-                    <td>
-                        <span class="pill">{{ record.status }}</span>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+<header class="topbar">
+    <a class="brand" href="index.html">
+        <span class="brand-mark">IM</span>
+        Image Moderation
+    </a>
 
-    {% else %}
+    <nav>
+        <a href="index.html">Upload</a>
+        <a href="history.html">History</a>
+        <a href="admin.html">Admin</a>
+    </nav>
+</header>
 
-    <div class="empty-state">
-        <h2>No uploads yet</h2>
-        <p>Uploaded images will appear here after AWS moderation.</p>
+<main class="container">
 
-        <a class="button" href="{{ url_for('index') }}">
-            Upload an image
-        </a>
-    </div>
+    <section class="page-intro">
+        <div class="eyebrow">AWS CLOUD HISTORY</div>
+        <h1>Upload history.</h1>
+        <p>View images analyzed through Amazon Rekognition.</p>
+    </section>
 
-    {% endif %}
+    <section class="history-card">
 
-</section>
+        <p id="message">Loading upload history...</p>
 
-{% endblock %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Image ID</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="historyBody">
+                    <tr>
+                        <td colspan="3">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" id="emptyState" hidden>
+            <h2>No uploads yet</h2>
+            <p>Uploaded images will appear here after AWS moderation.</p>
+            <a class="button" href="index.html">Upload an image</a>
+        </div>
+
+    </section>
+
+</main>
+
+<footer>Cloud-Based Image Moderation · Powered by AWS</footer>
+
+<script>
+const API = "https://zwe7mtdke5prdu2jjottaiqfcu0pgfip.lambda-url.ap-southeast-2.on.aws/";
+
+async function loadHistory() {
+
+    const message = document.getElementById("message");
+    const tbody = document.getElementById("historyBody");
+    const emptyState = document.getElementById("emptyState");
+
+    try {
+
+        const response = await fetch(API + "?action=history");
+
+        if (!response.ok) {
+            throw new Error("Unable to load history.");
+        }
+
+        const records = await response.json();
+
+        tbody.innerHTML = "";
+
+        if (!Array.isArray(records) || records.length === 0) {
+            emptyState.hidden = false;
+            message.textContent = "";
+            return;
+        }
+
+        emptyState.hidden = true;
+
+        records.forEach(record => {
+
+            const row = document.createElement("tr");
+
+            const image = document.createElement("td");
+            const link = document.createElement("a");
+
+            link.href = "result.html?key=" +
+                encodeURIComponent(record.image_id);
+
+            link.textContent = record.image_id;
+            image.appendChild(link);
+
+            const date = document.createElement("td");
+
+            date.textContent = record.moderated_at
+                ? new Date(record.moderated_at).toLocaleString()
+                : "N/A";
+
+            const status = document.createElement("td");
+            const badge = document.createElement("span");
+
+            badge.className = "pill";
+            badge.textContent = record.status;
+
+            if (record.status === "Unsafe") {
+                badge.style.background = "#fee2e2";
+                badge.style.color = "#b91c1c";
+            }
+
+            status.appendChild(badge);
+
+            row.append(image, date, status);
+            tbody.appendChild(row);
+
+        });
+
+        message.textContent = records.length + " images found.";
+
+    } catch (error) {
+
+        console.error(error);
+        message.textContent = "Unable to load history: " + error.message;
+
+    }
+}
+
+document.addEventListener("DOMContentLoaded", loadHistory);
+</script>
+
+</body>
+</html>

@@ -1,60 +1,105 @@
-{% extends "base.html" %}
 
-{% block title %}Upload Result | Image Moderation{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Moderation Result | Image Moderation</title>
 
-{% block content %}
+    <link rel="stylesheet" href="static/css/style.css">
 
-<div class="page-intro">
-    <div class="eyebrow">UPLOAD COMPLETE</div>
-    <h1>Image received.</h1>
-    <p>Your image was uploaded to Amazon S3 for cloud moderation.</p>
-</div>
+    <style>
+        .result-card {
+            background: white;
+            padding: 30px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: 0 12px 40px rgba(30,41,59,.045);
+        }
 
-<section class="panel result-panel">
+        .result-status {
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: 800;
+            margin: 20px 0;
+            background: #f1f5f9;
+        }
 
-    <div class="status-line">
-        <span class="status-dot"></span>
-        <span>Local AI Moderation: {{ result.status }}</span>
-    </div>
+        .safe {
+            color: #15803d;
+            background: #dcfce7;
+        }
 
-    <h2>{{ result.filename }}</h2>
-    <p class="muted">Uploaded {{ result.uploaded_at }}</p>
+        .unsafe {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
 
-    <div class="result-message">
-        {{ result.summary }}
-    </div>
+        .pending {
+            color: #6757d9;
+            background: #f1efff;
+        }
 
-    <h3>Local AI Analysis</h3>
+        .result-card h3 {
+            margin-top: 25px;
+        }
 
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Detection</th>
-                    <th>Confidence</th>
-                </tr>
-            </thead>
+        .result-info {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.8;
+        }
 
-            <tbody>
-                {% for label in result.labels %}
-                <tr>
-                    <td>{{ label.name }}</td>
-                    <td>{{ label.confidence }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+        #message {
+            margin-top: 15px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+    </style>
+</head>
 
-    <hr>
+<body>
 
-    <h3>Amazon Rekognition Results</h3>
+<header class="topbar">
+    <a class="brand" href="index.html">
+        <span class="brand-mark">IM</span>
+        Image Moderation
+    </a>
 
-    {% if aws_result %}
+    <nav>
+        <a href="index.html">Upload</a>
+        <a href="history.html">History</a>
+        <a href="admin.html">Admin</a>
+    </nav>
+</header>
 
-        <p><strong>AWS Status:</strong> {{ aws_result.status }}</p>
+<main class="container">
 
-        {% if aws_result.labels %}
+    <section class="page-intro">
+        <div class="eyebrow">IMAGE ANALYSIS</div>
+        <h1>Moderation Result</h1>
+        <p>Your uploaded image is being checked by AWS.</p>
+    </section>
+
+    <section class="result-card">
+
+        <div id="status" class="result-status pending">
+            Processing...
+        </div>
+
+        <p class="result-info">
+            <strong>Image ID:</strong>
+            <span id="imageId">Loading...</span>
+        </p>
+
+        <p class="result-info">
+            <strong>Processed At:</strong>
+            <span id="date">Waiting...</span>
+        </p>
+
+        <h3>Amazon Rekognition Results</h3>
+
         <div class="table-wrap">
             <table>
                 <thead>
@@ -64,31 +109,136 @@
                     </tr>
                 </thead>
 
-                <tbody>
-                    {% for label in aws_result.labels %}
+                <tbody id="labels">
                     <tr>
-                        <td>{{ label.Name }}</td>
-                        <td>{{ "%.2f"|format(label.Confidence) }}%</td>
+                        <td colspan="2">Waiting for moderation...</td>
                     </tr>
-                    {% endfor %}
                 </tbody>
             </table>
         </div>
-        {% else %}
-            <p>No moderation labels detected by Amazon Rekognition.</p>
-        {% endif %}
 
-    {% else %}
+        <p id="message">Please wait while AWS processes your image.</p>
 
-        <p>AWS moderation is processing or the result is not yet available.</p>
+        <div class="actions">
+            <a class="button" href="index.html">Upload Another</a>
+            <a class="text-link" href="history.html">View History →</a>
+        </div>
 
-    {% endif %}
+    </section>
 
-    <div class="actions">
-        <a class="button" href="{{ url_for('index') }}">Upload another</a>
-        <a class="text-link" href="{{ url_for('history') }}">View history →</a>
-    </div>
+</main>
 
-</section>
+<footer>
+    Cloud-Based Image Moderation · Powered by AWS
+</footer>
 
-{% endblock %}
+<script>
+const API = "https://zwe7mtdke5prdu2jjottaiqfcu0pgfip.lambda-url.ap-southeast-2.on.aws/";
+
+const params = new URLSearchParams(window.location.search);
+const key = params.get("key");
+
+const statusBox = document.getElementById("status");
+const imageId = document.getElementById("imageId");
+const date = document.getElementById("date");
+const labelsBody = document.getElementById("labels");
+const message = document.getElementById("message");
+
+imageId.textContent = key || "Not available";
+
+async function getResult() {
+
+    if (!key) {
+        statusBox.textContent = "Image ID missing";
+        message.textContent = "Please upload an image first.";
+        return;
+    }
+
+    try {
+        const response = await fetch(API + "?key=" + encodeURIComponent(key));
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve result.");
+        }
+
+        const data = await response.json();
+
+        if (data.status === "Processing") {
+            statusBox.textContent = "Processing...";
+            message.textContent = "AWS is analyzing your image. Please wait.";
+            return false;
+        }
+
+        statusBox.textContent = data.status;
+        statusBox.className = "result-status " +
+            (data.status === "Safe" ? "safe" : "unsafe");
+
+        date.textContent = data.moderated_at || "Not available";
+
+        let detectedLabels = data.moderation_labels || [];
+
+        if (typeof detectedLabels === "string") {
+            detectedLabels = JSON.parse(detectedLabels);
+        }
+
+        labelsBody.innerHTML = "";
+
+        if (detectedLabels.length > 0) {
+
+            detectedLabels.forEach(label => {
+
+                const row = document.createElement("tr");
+
+                const nameCell = document.createElement("td");
+                nameCell.textContent = label.Name;
+
+                const confidenceCell = document.createElement("td");
+                confidenceCell.textContent =
+                    Number(label.Confidence).toFixed(2) + "%";
+
+                row.appendChild(nameCell);
+                row.appendChild(confidenceCell);
+
+                labelsBody.appendChild(row);
+            });
+
+        } else {
+
+            labelsBody.innerHTML =
+                "<tr><td colspan='2'>No moderation labels detected.</td></tr>";
+        }
+
+        message.textContent = "Image moderation completed successfully.";
+
+        return true;
+
+    } catch (error) {
+
+        console.error(error);
+        message.textContent = "Unable to retrieve results: " + error.message;
+        return false;
+    }
+}
+
+async function startPolling() {
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+
+        const completed = await getResult();
+
+        if (completed === true || completed === undefined) {
+            return;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+
+    message.textContent =
+        "Moderation is taking longer than expected. Please refresh later.";
+}
+
+startPolling();
+</script>
+
+</body>
+</html>

@@ -1,49 +1,164 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="en">
 
-{% block title %}Admin Dashboard | Image Moderation{% endblock %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
-{% block content %}
+    <title>Admin Dashboard | Image Moderation</title>
 
-<div class="page-intro">
-    <div class="eyebrow">AWS ADMIN PANEL</div>
-    <h1>Dashboard overview.</h1>
-    <p>Monitor image moderation activity and results.</p>
-</div>
+    <link rel="stylesheet" href="static/css/style.css">
 
-<section class="panel">
+    <style>
+        .admin-card {
+            background: white;
+            padding: 28px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+        }
 
-    <div class="panel-heading">
-        <div>
-            <h2>Moderation Statistics</h2>
-            <p>Overview of all images analyzed through AWS.</p>
-        </div>
-    </div>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 25px 0;
+        }
 
-    <div class="stats-grid">
+        .stat-card {
+            background: #f8f7ff;
+            padding: 25px;
+            border-radius: 14px;
+        }
 
-        <div class="stat-card">
-            <div class="eyebrow">TOTAL IMAGES</div>
-            <h2>{{ total }}</h2>
-        </div>
+        .stat-card h2 {
+            font-size: 32px;
+            margin: 12px 0 0;
+        }
 
-        <div class="stat-card">
-            <div class="eyebrow">SAFE IMAGES</div>
-            <h2>{{ safe }}</h2>
-        </div>
+        #message {
+            color: var(--muted);
+            margin-top: 15px;
+        }
 
-        <div class="stat-card">
-            <div class="eyebrow">UNSAFE IMAGES</div>
-            <h2>{{ unsafe }}</h2>
-        </div>
+        @media(max-width: 650px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
 
-    </div>
+<body>
 
-    <a class="button" href="{{ url_for('history') }}">
-        View Upload History
+<header class="topbar">
+
+    <a class="brand" href="index.html">
+        <span class="brand-mark">IM</span>
+        Image Moderation
     </a>
 
-</section>
+    <nav>
+        <a href="index.html">Upload</a>
+        <a href="history.html">History</a>
+        <a href="admin.html">Admin</a>
+    </nav>
 
+</header>
 
+<main class="container">
 
-{% endblock %}
+    <section class="page-intro">
+        <div class="eyebrow">AWS ADMIN PANEL</div>
+        <h1>Dashboard overview.</h1>
+        <p>Monitor image moderation activity and results.</p>
+    </section>
+
+    <section class="admin-card">
+
+        <div class="panel-heading">
+            <div>
+                <h2>Moderation Statistics</h2>
+                <p>Overview of images analyzed through AWS.</p>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <div class="eyebrow">TOTAL IMAGES</div>
+                <h2 id="total">--</h2>
+            </div>
+
+            <div class="stat-card">
+                <div class="eyebrow">SAFE IMAGES</div>
+                <h2 id="safe">--</h2>
+            </div>
+
+            <div class="stat-card">
+                <div class="eyebrow">UNSAFE IMAGES</div>
+                <h2 id="unsafe">--</h2>
+            </div>
+
+        </div>
+
+        <p id="message">Loading dashboard statistics...</p>
+
+        <a class="button" href="history.html">
+            View Upload History
+        </a>
+
+    </section>
+
+</main>
+
+<footer>Cloud-Based Image Moderation · Powered by AWS</footer>
+
+<script>
+
+const API = "https://zwe7mtdke5prdu2jjottaiqfcu0pgfip.lambda-url.ap-southeast-2.on.aws/";
+
+async function loadDashboard() {
+
+    const message = document.getElementById("message");
+
+    try {
+
+        const response = await fetch(API + "?action=history");
+
+        if (!response.ok) {
+            throw new Error("Unable to load dashboard data.");
+        }
+
+        const records = await response.json();
+
+        const total = records.length;
+
+        const safe = records.filter(
+            record => record.status === "Safe"
+        ).length;
+
+        const unsafe = records.filter(
+            record => record.status === "Unsafe"
+        ).length;
+
+        document.getElementById("total").textContent = total;
+        document.getElementById("safe").textContent = safe;
+        document.getElementById("unsafe").textContent = unsafe;
+
+        message.textContent = "Dashboard statistics updated successfully.";
+
+    } catch (error) {
+
+        console.error(error);
+        message.textContent = "Unable to load statistics: " + error.message;
+
+    }
+
+}
+
+document.addEventListener("DOMContentLoaded", loadDashboard);
+
+</script>
+
+</body>
+</html>
